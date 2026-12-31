@@ -2,7 +2,7 @@
 // Bot dal vivo: riceve i numeri cifrati dal PC attraverso un canale MQTT e li apre con la chiave scritta nel link dopo #.
 (() => {
   const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
-  const stato = { vista: "tutti", ordina: "punti", filtro: "tutti", cerca: "" };
+  const stato = { ordina: "punti", filtro: "tutti", cerca: "" };
   const SERVER = ["wss://broker.hivemq.com:8884/mqtt", "wss://broker.emqx.io:8084/mqtt"];
   const nf2 = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" });
   const nf0 = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 0 });
@@ -28,32 +28,24 @@
     if (!ridotto && !document.hidden) requestAnimationFrame(sfondo);
   }
   misura(); requestAnimationFrame(sfondo);
-  addEventListener("resize", () => { misura(); if (ridotto) sfondo(performance.now()); cursore(); firme.clear(); if (dati) disegna(); });
+  addEventListener("resize", () => { misura(); if (ridotto) sfondo(performance.now()); firme.clear(); if (dati) disegna(); });
 
   // ------------------------------------------------------------ comandi
   const carte = new Map(), firme = new Map(), prima = {};
-  function cursore() {
-    const b = $(`.interruttore button[data-vista="${stato.vista}"]`), c = $(".interruttore .cursore");
-    $$(".interruttore button").forEach(x => { x.classList.toggle("attivo", x === b); x.setAttribute("aria-pressed", x === b); });
-    c.style.width = b.offsetWidth + "px"; c.style.transform = `translateX(${b.offsetLeft}px)`;
-  }
-  $$(".interruttore button").forEach(b => b.addEventListener("click", () => { stato.vista = b.dataset.vista; cursore(); firme.clear(); if (dati) disegna(); }));
   $$(".filtri button").forEach(b => b.addEventListener("click", () => { stato.filtro = b.dataset.filtro; $$(".filtri button").forEach(x => x.classList.toggle("attivo", x === b)); if (dati) griglia(); }));
   $("#ordina").addEventListener("change", e => { stato.ordina = e.target.value; if (dati) griglia(); });
   $("#cerca").addEventListener("input", e => { stato.cerca = e.target.value.trim().toLowerCase(); if (dati) griglia(); });
-  cursore(); if (document.fonts) document.fonts.ready.then(cursore);
 
   // ------------------------------------------------------------ disegno
   const somma = (l, f) => l.reduce((a, b) => a + (f(b) || 0), 0);
-  const nellaVista = () => dati.bot.filter(b => stato.vista === "tutti" || b.g === stato.vista);
   function numero(id, x, fmt, colore) {
-    const el = $(id), v = prima[id + stato.vista]; prima[id + stato.vista] = x;
+    const el = $(id), v = prima[id]; prima[id] = x;
     if (colore) el.className = cls(x);
     el.textContent = fmt(x);
     if (v != null && v !== x) { const k = el.closest(".k"); k.classList.remove("lampo-su", "lampo-giu"); void k.offsetWidth; k.classList.add(x > v ? "lampo-su" : "lampo-giu"); }
   }
   function disegna() {
-    const l = nellaVista(), op = somma(l, b => b.op), vinte = somma(l, b => b.vinte), ap = l.flatMap(b => b.aperte);
+    const l = dati.bot, op = somma(l, b => b.op), vinte = somma(l, b => b.vinte), ap = l.flatMap(b => b.aperte);
     $("#quanti").textContent = dati.bot.length;
     numero("#kNetto", somma(l, b => b.netto), eur, true);
     const dal = l.map(b => b.dal).filter(Boolean).sort()[0];
@@ -76,7 +68,7 @@
     const wr = b.op ? 100 * b.vinte / b.op : 0, pf = b.pf === "inf" ? "∞" : b.pf == null ? "—" : nf2.format(b.pf);
     const ap = b.aperte.map(p => `<div class="chip ${p[0] === "BUY" ? "buy" : "sell"}"><span>${p[0] === "BUY" ? "BUY" : "SELL"} ${esc(p[2] || "")} ${p[3] ? nf2.format(p[3]) : ""}</span><b class="${cls(p[1])}">${eur(p[1])}</b></div>`).join("");
     return `<div class="c-testa"><span class="c-num">${String(pos).padStart(2, "0")}</span><div class="c-nome"><b title="${esc(b.nome)}">${esc(b.nome)}</b>` +
-      `<small>${b.g === "28" ? "28 BOT" : "Altri bot"} · ${esc(b.mercato)}${b.op < 5 ? " · poche operazioni" : ""}</small>${b.dal ? `<small class="dal">al lavoro dal ${giorno(b.dal)}</small>` : ""}</div>${b.aperte.length ? '<span class="led acceso" title="posizione aperta"></span>' : ""}</div>` +
+      `<small>${esc(b.mercato)}${b.op < 5 ? " · poche operazioni" : ""}</small>${b.dal ? `<small class="dal">al lavoro dal ${giorno(b.dal)}</small>` : ""}</div>${b.aperte.length ? '<span class="led acceso" title="posizione aperta"></span>' : ""}</div>` +
       `<div class="c-netto"><span class="${cls(b.netto)}">${eur(b.netto)}</span></div>` +
       `<div class="c-griglia"><div><label>OPER.</label><b>${b.op}</b></div><div><label>WR</label><b>${nf0.format(wr)}%</b><div class="wrbar"><i style="width:${wr}%"></i></div></div>` +
       `<div><label>PF</label><b>${pf}</b></div><div><label>CALO</label><b>${nf0.format(b.calo)}</b></div></div><canvas class="spark" aria-hidden="true"></canvas>` +
@@ -101,7 +93,7 @@
     const b = dati.bot.find(x => x.id === aperta); if (!b) return dlg.close();
     const l = storico && storico[b.id], f = JSON.stringify([b.netto, b.aperte, l && l.length, l && l[0]]); if (f === firmaS) return; firmaS = f;
     $("#sNome").textContent = b.nome;
-    $("#sInfo").textContent = `${b.g === "28" ? "28 BOT" : "Altri bot"} · ${b.mercato}${b.dal ? " · al lavoro dal " + giorno(b.dal) : ""}`;
+    $("#sInfo").textContent = `${b.mercato}${b.dal ? " · al lavoro dal " + giorno(b.dal) : ""}`;
     $("#sNetto").textContent = eur(b.netto); $("#sNetto").className = cls(b.netto);
     $("#sVinte").textContent = `${b.vinte} vinte su ${b.op}`;
     $("#sAperte").hidden = !b.aperte.length; $("#sApN").textContent = b.aperte.length;
@@ -123,7 +115,7 @@
     g.shadowBlur = 8; g.shadowColor = g.strokeStyle = "#39ff88"; g.lineWidth = 1.6; g.beginPath(); p.forEach((y, i) => i ? g.lineTo(X(i), Y(y)) : g.moveTo(X(i), Y(y))); g.stroke();
   }
   function griglia() {
-    const tutti = nellaVista(), k = stato.ordina, box = $("#griglia");
+    const tutti = dati.bot, k = stato.ordina, box = $("#griglia");
     const l = tutti.filter(b => (stato.filtro === "tutti" || b.aperte.length) && (!stato.cerca || (b.nome + " " + b.mercato).toLowerCase().includes(stato.cerca)))
       .sort((a, b) => (k === "ep" ? (b.ep > a.ep ? 1 : b.ep < a.ep ? -1 : 0) : b[k] - a[k]) || b.netto - a.netto);
     $("#nBot").textContent = l.length === tutti.length ? l.length : `${l.length}/${tutti.length}`;
@@ -141,7 +133,7 @@
   }
   let firmaEv = "";
   function eventi(l) {
-    const e = dati.eventi.filter(x => stato.vista === "tutti" || x[0] === stato.vista), f = JSON.stringify(e); if (f === firmaEv) return; firmaEv = f;
+    const e = dati.eventi, f = JSON.stringify(e); if (f === firmaEv) return; firmaEv = f;
     $("#eventi").innerHTML = e.length ? e.map(x => `<li><span class="t">${x[1].slice(8, 10)}/${x[1].slice(5, 7)} ${x[1].slice(11, 16)}</span><span class="tag CHIUSA">${x[3] === "BUY" ? "BUY" : "SELL"}</span><span class="nb"></span><span class="cm">${esc(x[2])}</span><span class="v"><b class="${cls(x[4])}">${eur(x[4])}</b></span></li>`).join("")
       : `<li><span class="t">—</span><span></span><span></span><span class="cm">nessuna operazione recente</span><span></span></li>`;
   }

@@ -13,8 +13,7 @@
 <style>
 :root{--fioco:#7d9bb0}
 .kpi .k.grande b{font-size:38px}
-.interruttore button{padding:11px 22px}
-.selezione{margin:4px 0 14px;color:var(--tenue);font-size:15.5px;line-height:1.45;max-width:90ch}
+.selezione{margin:14px 0 14px;color:var(--tenue);font-size:15.5px;line-height:1.45;max-width:90ch}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ciano);outline-offset:2px}
 .carta .c-nome small.dal{color:var(--ciano);opacity:.85}
 .kpi .k:nth-last-child(-n+2){grid-column:span 2}
@@ -73,15 +72,7 @@ html:has(dialog[open]){overflow:hidden}
   </div>
 </header>
 
-<nav class="barra">
-  <div class="interruttore" role="group" aria-label="Quali bot mostrare">
-    <button data-vista="tutti" class="attivo">TUTTI</button>
-    <button data-vista="28">28 BOT</button>
-    <button data-vista="altri">ALTRI BOT</button>
-    <span class="cursore" aria-hidden="true"></span>
-  </div>
-</nav>
-<p class="selezione">Qui ci sono solo i bot in utile: quelli in perdita non sono mostrati. È un conto demo, con soldi virtuali, e la somma non è il risultato di tutto il conto.</p>
+<p class="selezione">Qui ci sono solo i bot in utile: quelli in perdita non sono mostrati. Ogni bot compare una volta sola. È un conto demo, con soldi virtuali, e la somma non è il risultato di tutto il conto.</p>
 
 <section class="kpi" id="kpi">
   <div class="pannello k grande"><label>GUADAGNO DEI BOT MOSTRATI</label><b id="kNetto">—</b><small id="kNettoS">—</small></div>
@@ -134,6 +125,6 @@ html:has(dialog[open]){overflow:hidden}
     <p class="s-nota">Orari italiani. Dalla più recente alla più vecchia.</p>
   </div>
 </dialog>
-<script src="pagina.js?v=3"></script>
+<script src="pagina.js?v=4"></script>
 </body>
 </html>
