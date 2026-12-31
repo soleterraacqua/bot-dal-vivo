@@ -7,6 +7,7 @@
   const nf2 = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" });
   const nf0 = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 0 });
   const eur = x => x == null ? "—" : (x > 0 ? "+" : x < 0 ? "−" : "") + nf2.format(Math.abs(x)) + " €";
+  const giorno = s => s ? s.slice(8, 10) + "/" + s.slice(5, 7) + "/" + s.slice(0, 4) : "";
   const cls = x => x > 0.004 ? "pos" : x < -0.004 ? "neg" : "zero";
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const ridotto = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -55,7 +56,8 @@
     const l = nellaVista(), op = somma(l, b => b.op), vinte = somma(l, b => b.vinte), ap = l.flatMap(b => b.aperte);
     $("#quanti").textContent = dati.bot.length;
     numero("#kNetto", somma(l, b => b.netto), eur, true);
-    $("#kNettoS").textContent = `${l.length} bot, ${nf0.format(op)} operazioni chiuse`;
+    const dal = l.map(b => b.dal).filter(Boolean).sort()[0];
+    $("#kNettoS").textContent = `${l.length} bot, ${nf0.format(op)} operazioni chiuse${dal ? ", dal " + giorno(dal) : ""}`;
     numero("#kFlot", somma(ap, p => p[1]), eur, true);
     $("#kFlotS").textContent = ap.length === 1 ? "1 posizione aperta" : `${ap.length} posizioni aperte`;
     numero("#kOggi", somma(l, b => b.oggi), eur, true);
@@ -74,7 +76,7 @@
     const wr = b.op ? 100 * b.vinte / b.op : 0, pf = b.pf === "inf" ? "∞" : b.pf == null ? "—" : nf2.format(b.pf);
     const ap = b.aperte.map(p => `<div class="chip ${p[0] === "BUY" ? "buy" : "sell"}"><span>${p[0] === "BUY" ? "BUY" : "SELL"} aperta</span><b class="${cls(p[1])}">${eur(p[1])}</b></div>`).join("");
     return `<div class="c-testa"><span class="c-num">${String(pos).padStart(2, "0")}</span><div class="c-nome"><b title="${esc(b.nome)}">${esc(b.nome)}</b>` +
-      `<small>${b.g === "28" ? "28 BOT" : "Altri bot"} · ${esc(b.mercato)}${b.op < 5 ? " · poche operazioni" : ""}</small></div>${b.aperte.length ? '<span class="led acceso" title="posizione aperta"></span>' : ""}</div>` +
+      `<small>${b.g === "28" ? "28 BOT" : "Altri bot"} · ${esc(b.mercato)}${b.op < 5 ? " · poche operazioni" : ""}</small>${b.dal ? `<small class="dal">al lavoro dal ${giorno(b.dal)}</small>` : ""}</div>${b.aperte.length ? '<span class="led acceso" title="posizione aperta"></span>' : ""}</div>` +
       `<div class="c-netto"><span class="${cls(b.netto)}">${eur(b.netto)}</span></div>` +
       `<div class="c-griglia"><div><label>OPER.</label><b>${b.op}</b></div><div><label>WR</label><b>${nf0.format(wr)}%</b><div class="wrbar"><i style="width:${wr}%"></i></div></div>` +
       `<div><label>PF</label><b>${pf}</b></div><div><label>CALO</label><b>${nf0.format(b.calo)}</b></div></div><canvas class="spark" aria-hidden="true"></canvas>` +
