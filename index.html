@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Bot dal vivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stile.css">
+<style>
+:root{--fioco:#7d9bb0}
+.kpi .k.grande b{font-size:38px}
+.interruttore button{padding:11px 22px}
+.selezione{margin:4px 0 14px;color:var(--tenue);font-size:15.5px;line-height:1.45;max-width:90ch}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ciano);outline-offset:2px}
+.kpi .k:nth-last-child(-n+2){grid-column:span 2}
+@media(max-width:1280px){.kpi .k,.kpi .k:nth-last-child(-n+2){grid-column:span 2}.kpi .k.grande{grid-column:span 3}.kpi .k.met{grid-column:span 3}}
+@media(max-width:640px){.kpi .k,.kpi .k:nth-last-child(-n+2),.kpi .k.met{grid-column:span 1}.kpi .k.grande,.kpi .k:last-child{grid-column:span 2}.kpi .k.grande b{font-size:32px}.pill{min-width:0;width:100%}.hud-centro{width:100%}h1{font-size:22px}}
+</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='none' stroke='%2300f0ff' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%23ff2bd6'/%3E%3C/svg%3E">
+</head>
+<body>
+<canvas id="sfondo" aria-hidden="true"></canvas>
+<div class="scanline" aria-hidden="true"></div>
+
+<header class="hud">
+  <div class="logo">
+    <div class="logo-anello" aria-hidden="true"><span></span></div>
+    <div>
+      <h1 class="glitch" data-testo="BOT DAL VIVO">BOT DAL VIVO</h1>
+      <div class="sotto"><span id="quanti">—</span> BOT IN UTILE · CONTO DEMO</div>
+    </div>
+  </div>
+  <div class="hud-centro">
+    <div id="stato" class="pill pill-attesa" role="status"><i></i><b id="statoT">COLLEGAMENTO…</b><small id="statoD">un attimo</small></div>
+  </div>
+  <div class="hud-destra">
+    <div class="prezzo" id="pxXAUUSD"><span>ORO</span><b>—</b></div>
+    <div class="prezzo" id="pxNAS100"><span>NASDAQ</span><b>—</b></div>
+    <div class="orologio"><b id="ora">--:--:--</b><small id="data">—</small></div>
+  </div>
+</header>
+
+<nav class="barra">
+  <div class="interruttore" role="group" aria-label="Quali bot mostrare">
+    <button data-vista="tutti" class="attivo">TUTTI</button>
+    <button data-vista="28">28 BOT</button>
+    <button data-vista="altri">ALTRI BOT</button>
+    <span class="cursore" aria-hidden="true"></span>
+  </div>
+</nav>
+<p class="selezione">Qui ci sono solo i bot in utile: quelli in perdita non sono mostrati. È un conto demo, con soldi virtuali, e la somma non è il risultato di tutto il conto.</p>
+
+<section class="kpi" id="kpi">
+  <div class="pannello k grande"><label>GUADAGNO DEI BOT MOSTRATI</label><b id="kNetto">—</b><small id="kNettoS">—</small></div>
+  <div class="pannello k grande"><label>FLOTTANTE ADESSO</label><b id="kFlot">—</b><small id="kFlotS">posizioni aperte</small></div>
+  <div class="pannello k"><label>OGGI</label><b id="kOggi">—</b><small>chiuso oggi</small></div>
+  <div class="pannello k"><label>BOT</label><b id="kBot">—</b><small>in utile</small></div>
+  <div class="pannello k"><label>OPERAZIONI</label><b id="kOp">—</b><small>chiuse</small></div>
+  <div class="pannello k met"><label>VINTE</label><b id="kVin">—</b><small>su quelle chiuse</small></div>
+  <div class="pannello k met anello"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="traccia" cx="50" cy="50" r="42"/><circle id="gWr" class="arco" cx="50" cy="50" r="42"/></svg><div><label>WIN RATE</label><b id="kWr">—</b></div></div>
+</section>
+
+<section class="pannello flotta">
+  <div class="titolo riga">
+    <span>FLOTTA · <b id="nBot">—</b> BOT</span>
+    <div class="comandi">
+      <select id="ordina" aria-label="Ordina i bot">
+        <option value="punti">Classifica (netto × operazioni)</option>
+        <option value="netto">Netto</option>
+        <option value="op">Numero di operazioni</option>
+        <option value="ep">Ultima chiusura</option>
+      </select>
+      <div class="filtri" role="group" aria-label="Filtra i bot">
+        <button data-filtro="tutti" class="attivo">tutti</button>
+        <button data-filtro="aperte">con posizioni aperte</button>
+      </div>
+      <input id="cerca" type="search" placeholder="cerca un bot…" aria-label="Cerca un bot">
+    </div>
+  </div>
+  <div id="griglia" class="griglia"></div>
+</section>
+
+<section class="pannello registro">
+  <div class="titolo"><span>ULTIME OPERAZIONI</span><small>chiuse da questi bot, ora italiana</small></div>
+  <ol id="eventi" class="eventi"></ol>
+</section>
+
+<footer>
+  <span>SOLA LETTURA · da qui non si può fare nulla sul conto</span>
+  <span id="fine"></span>
+</footer>
+<script src="pagina.js"></script>
+</body>
+</html>
