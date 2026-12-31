@@ -11,7 +11,7 @@
   const cls = x => x > 0.004 ? "pos" : x < -0.004 ? "neg" : "zero";
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const ridotto = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let dati = null, arrivo = 0, finito = false;
+  let dati = null, storico = null, aperta = 0, arrivo = 0, finito = false;
 
   // ------------------------------------------------------------ sfondo del Monitor 28
   const sf = $("#sfondo"), sx = sf.getContext("2d"), t0 = performance.now();
@@ -70,19 +70,51 @@
     }
     $("#ora").textContent = dati.ora; $("#data").textContent = dati.data + " · ORA ITALIANA";
     $("#fine").textContent = "ONLINE FINO AL " + dati.fine.toUpperCase();
-    griglia(); eventi(l);
+    griglia(); eventi(l); scheda();
   }
   function carta(b, pos) {
     const wr = b.op ? 100 * b.vinte / b.op : 0, pf = b.pf === "inf" ? "∞" : b.pf == null ? "—" : nf2.format(b.pf);
-    const ap = b.aperte.map(p => `<div class="chip ${p[0] === "BUY" ? "buy" : "sell"}"><span>${p[0] === "BUY" ? "BUY" : "SELL"} aperta</span><b class="${cls(p[1])}">${eur(p[1])}</b></div>`).join("");
+    const ap = b.aperte.map(p => `<div class="chip ${p[0] === "BUY" ? "buy" : "sell"}"><span>${p[0] === "BUY" ? "BUY" : "SELL"} ${esc(p[2] || "")} ${p[3] ? nf2.format(p[3]) : ""}</span><b class="${cls(p[1])}">${eur(p[1])}</b></div>`).join("");
     return `<div class="c-testa"><span class="c-num">${String(pos).padStart(2, "0")}</span><div class="c-nome"><b title="${esc(b.nome)}">${esc(b.nome)}</b>` +
       `<small>${b.g === "28" ? "28 BOT" : "Altri bot"} · ${esc(b.mercato)}${b.op < 5 ? " · poche operazioni" : ""}</small>${b.dal ? `<small class="dal">al lavoro dal ${giorno(b.dal)}</small>` : ""}</div>${b.aperte.length ? '<span class="led acceso" title="posizione aperta"></span>' : ""}</div>` +
       `<div class="c-netto"><span class="${cls(b.netto)}">${eur(b.netto)}</span></div>` +
       `<div class="c-griglia"><div><label>OPER.</label><b>${b.op}</b></div><div><label>WR</label><b>${nf0.format(wr)}%</b><div class="wrbar"><i style="width:${wr}%"></i></div></div>` +
       `<div><label>PF</label><b>${pf}</b></div><div><label>CALO</label><b>${nf0.format(b.calo)}</b></div></div><canvas class="spark" aria-hidden="true"></canvas>` +
       (ap ? `<div class="c-aperte">${ap}</div>` : "") +
-      `<div class="c-piede"><span>oggi <b class="${cls(b.oggi)}">${eur(b.oggi)}</b></span><span>${b.ult ? `ultima ${esc(b.ult)} <b class="${cls(b.ultn)}">${eur(b.ultn)}</b>` : ""}</span></div>`;
+      `<div class="c-piede"><span>oggi <b class="${cls(b.oggi)}">${eur(b.oggi)}</b></span><span>${b.ult ? `ultima ${esc(b.ult)} <b class="${cls(b.ultn)}">${eur(b.ultn)}</b>` : ""}</span></div>` +
+      `<button type="button" class="c-vedi">${b.op + b.aperte.length === 1 ? "vedi l'operazione" : `vedi le ${b.op + b.aperte.length} operazioni`} <span aria-hidden="true">›</span></button>`;
   }
+
+  // ------------------------------------------------------------ scheda di un bot: tutte le sue operazioni
+  const dlg = $("#scheda");
+  let firmaS = "";
+  const quando = s => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(2, 4)} ${s.slice(11, 16)}` : "—";
+  function durata(a, b) {
+    if (!a || !b) return "";
+    const m = Math.max(0, Math.round((new Date(b + ":00Z") - new Date(a + ":00Z")) / 60000)), g = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+    return g ? `${g} g ${h} h` : h ? `${h} h ${m % 60} min` : m ? `${m} min` : "meno di 1 min";
+  }
+  const voce = (verso, simbolo, lotti, tempo, x) => `<li><span class="verso ${verso === "BUY" ? "buy" : "sell"}">${verso === "BUY" ? "BUY" : "SELL"}</span>` +
+    `<div><b>${esc(simbolo)} <i>${nf2.format(lotti)} lotti</i></b><small>${tempo}</small></div><strong class="${cls(x)}">${eur(x)}</strong></li>`;
+  function scheda() {
+    if (!aperta || !dati) return;
+    const b = dati.bot.find(x => x.id === aperta); if (!b) return dlg.close();
+    const l = storico && storico[b.id], f = JSON.stringify([b.netto, b.aperte, l && l.length, l && l[0]]); if (f === firmaS) return; firmaS = f;
+    $("#sNome").textContent = b.nome;
+    $("#sInfo").textContent = `${b.g === "28" ? "28 BOT" : "Altri bot"} · ${b.mercato}${b.dal ? " · al lavoro dal " + giorno(b.dal) : ""}`;
+    $("#sNetto").textContent = eur(b.netto); $("#sNetto").className = cls(b.netto);
+    $("#sVinte").textContent = `${b.vinte} vinte su ${b.op}`;
+    $("#sAperte").hidden = !b.aperte.length; $("#sApN").textContent = b.aperte.length;
+    $("#sApL").innerHTML = b.aperte.map(p => voce(p[0], p[2], p[3], `aperta il ${quando(p[4])}`, p[1])).join("");
+    $("#sChN").textContent = l ? l.length : "";
+    $("#sChL").innerHTML = !l ? '<li class="attendi">Carico le operazioni…</li>' : l.map(o => voce(o[2], o[3], o[4], `<span>${quando(o[0])} →</span> <span>${quando(o[1])}</span><em>${durata(o[0], o[1])}</em>`, o[5])).join("");
+  }
+  $("#griglia").addEventListener("click", e => {
+    const c = e.target.closest(".carta"); if (!c || String(getSelection())) return;
+    aperta = +c.dataset.id; firmaS = ""; scheda(); dlg.showModal(); $(".s-corpo").scrollTop = 0;
+  });
+  dlg.addEventListener("click", e => { if (e.target === dlg || e.target.closest(".s-chiudi")) dlg.close(); });
+  dlg.addEventListener("close", () => { aperta = 0; });
   function linea(cv, curva) {
     const d = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight, g = cv.getContext("2d"); if (!w) return;
     cv.width = w * d; cv.height = h * d; g.setTransform(d, 0, 0, d, 0, 0);
@@ -101,7 +133,7 @@
     if (!l.length && !vuoto) { vuoto = document.createElement("div"); vuoto.className = "vuoto"; vuoto.textContent = "Nessun bot con questa scelta."; box.appendChild(vuoto); }
     if (l.length && vuoto) vuoto.remove();
     l.forEach((b, i) => {
-      let c = carte.get(b.id); if (!c) { c = document.createElement("article"); c.className = "carta utile"; carte.set(b.id, c); }
+      let c = carte.get(b.id); if (!c) { c = document.createElement("article"); c.className = "carta utile"; c.dataset.id = b.id; carte.set(b.id, c); }
       const f = JSON.stringify([b, i]);
       if (firme.get(b.id) !== f) { c.innerHTML = carta(b, i + 1); firme.set(b.id, f); requestAnimationFrame(() => { const s = $(".spark", c); if (s) linea(s, b.curva); }); }
       if (box.children[i] !== c) box.insertBefore(c, box.children[i] || null);
@@ -130,10 +162,11 @@
   const enc = new TextEncoder(), hash = async s => new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s)));
   const testo = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
   const pacco = (t, c) => { const r = [t]; let n = c.length; do { let x = n % 128; n = n >> 7; if (n) x |= 128; r.push(x); } while (n); return new Uint8Array([...r, ...c]); };
-  async function apri(b, chiave) {
-    if (!b.length) { finito = true; return controlla(); }
+  async function apri(b, chiave, op) {
+    if (!b.length) { if (op) return; finito = true; return controlla(); }
     const p = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, chiave, b.slice(12));
     const d = JSON.parse(await new Response(new Blob([p]).stream().pipeThrough(new DecompressionStream("deflate"))).text());
+    if (op) { storico = d; return scheda(); }
     if (dati && d.t < dati.t) return;
     dati = d; arrivo = performance.now(); finito = false; disegna(); controlla();
   }
@@ -150,8 +183,8 @@
         do { if (i >= buf.length) return; x = buf[i++]; len += (x & 127) * m; m *= 128; } while (x & 128);
         if (buf.length < i + len) return;
         const tipo = buf[0] >> 4, c = buf.slice(i, i + len); buf = buf.slice(i + len);
-        if (tipo === 2) { ws.send(pacco(0x82, [0, 1, ...testo(canale), 0])); ping = setInterval(() => { if (Date.now() - sentito > 70000) ws.close(); else if (ws.readyState === 1) ws.send(new Uint8Array([0xc0, 0])); }, 25000); }
-        if (tipo === 3) apri(c.slice(2 + (c[0] << 8 | c[1])), chiave).catch(e => console.warn("messaggio non leggibile", e.name));
+        if (tipo === 2) { ws.send(pacco(0x82, [0, 1, ...testo(canale), 0, ...testo(canale + "/op"), 0])); ping = setInterval(() => { if (Date.now() - sentito > 70000) ws.close(); else if (ws.readyState === 1) ws.send(new Uint8Array([0xc0, 0])); }, 25000); }
+        if (tipo === 3) apri(c.slice(2 + (c[0] << 8 | c[1])), chiave, (c[0] << 8 | c[1]) > canale.length).catch(e => console.warn("messaggio non leggibile", e.name));
       }
     };
     ws.onclose = () => { clearInterval(ping); setTimeout(() => ascolta(url, canale, chiave), 4000); };
